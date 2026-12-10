@@ -1,0 +1,7 @@
+schema s
+
+model Customer {
+  #1 id   uuid   { id }
+  #2 name string { max 100 }
+  #3 tier int32?
+}

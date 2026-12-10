@@ -152,6 +152,7 @@ pattern, the default) and exits 2; `--strict` turns those into errors.
     schemata upgrade [--check] [--format human|json] [--color auto|always|never] [--config FILE|--no-config] [PATHS...]
     schemata diff    [--target proto,sql,xsd,jsonschema,openapi] [--proto-layout schema|type] [--strict] [--format human|json] [--color auto|always|never] [--config FILE|--no-config] OLD NEW
     schemata migrate [--out DIR] [--allow-destructive] [--strict] [--format human|json] [--color auto|always|never] [--config FILE|--no-config] OLD NEW
+    schemata migrate [--dir DIR] [--name SLUG] [--baseline] [--check] [--allow-destructive] [--strict] [--format human|json] [--color auto|always|never] [--config FILE|--no-config] [PATHS...]
     schemata lsp
 
 `compile` writes `--out/<target>/<file>` for every target whose own lowering reported no error, even
@@ -165,7 +166,9 @@ and diagnostic codes. `upgrade` rewrites 1.x schema files in the 2.0 syntax, in 
 writes nothing and fails while any file would change. `diff OLD NEW` judges every change between two
 schema versions against each target's compatibility rulebook, so a breaking change is caught before
 it ships. `migrate OLD NEW` writes the Postgres DDL that carries a database from one schema version
-to the next, refusing to write a step that loses data unless `--allow-destructive` says so. `lsp`
+to the next, refusing to write a step that loses data unless `--allow-destructive` says so; without
+`OLD NEW`, `migrate` maintains a numbered migration directory (`--dir`, default `migrations`) with
+a `schemata.snapshot` head state, `--baseline` for existing databases, and `--check` for CI. `lsp`
 runs the language server an editor starts; the wiki's [Editor support][editors] page covers the
 VS Code and Zed extensions and what the server does. A `schemata.toml` at the project root supplies
 defaults for the commands' options and the schema files to read when a command is given no paths;

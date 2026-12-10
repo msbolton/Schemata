@@ -90,6 +90,7 @@ class InitCommandTest {
                 "strict",
                 "proto_layout",
                 "include",
+                "dir",
                 "allow_destructive",
                 "format",
                 "color",

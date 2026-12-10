@@ -1,0 +1,9 @@
+// revision: 0001
+
+// --- schema: s ---
+schema s
+
+model Customer {
+  #1 id   uuid   { id }
+  #2 name string { max 100 }
+}

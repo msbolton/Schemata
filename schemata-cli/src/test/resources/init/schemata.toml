@@ -13,6 +13,7 @@
 # include = []   # directories searched for imported .proto files
 
 [migrate]
+# dir = "migrations"   # where stateful migrations and the snapshot live; a value set here is relative to this file
 # allow_destructive = false   # let migrate drop tables and columns
 
 [report]

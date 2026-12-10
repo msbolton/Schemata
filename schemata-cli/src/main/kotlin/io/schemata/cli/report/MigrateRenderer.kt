@@ -1,6 +1,7 @@
 package io.schemata.cli.report
 
 import io.schemata.cli.Migrated
+import io.schemata.core.ir.QualifiedName
 import io.schemata.evolution.SqlRules
 import io.schemata.lang.Diagnostic
 import io.schemata.lang.Severity
@@ -38,23 +39,49 @@ import io.schemata.target.sql.Naming
 /** `schemata migrate`'s own output: the human step list, and the JSON document. */
 object MigrateRenderer {
     /**
-     * One block per file in path order, one line per step (` <describe> <risk>`), then a trailer:
-     * `<n> steps in <m> files`, `<d> destructive, <f> may fail`; `no changes` when the migration is
-     * empty.
+     * One block per file in path order (or one block under [singleFile] in stateful mode), one line
+     * per step (` <describe> <risk>`), then a trailer: `<n> steps in <m> files`, `<d> destructive,
+     * <f> may fail`, and an implicit-ordinal note when [implicitOrdinals] intersects the touched
+     * declarations; `no changes` when the migration is empty.
      */
-    fun steps(migration: Migration): String {
+    fun steps(
+        migration: Migration,
+        singleFile: String? = null,
+        implicitOrdinals: Set<QualifiedName> = emptySet(),
+    ): String {
         if (migration.isEmpty) return "no changes\n"
         val lines = mutableListOf<String>()
-        migration.namespaces.forEach { ns ->
-            lines += ns.path
-            ns.steps.forEach { lines += "  ${describe(it)}    ${risk(it.risk)}" }
+        val fileCount: Int
+        if (singleFile != null) {
+            lines += singleFile
+            migration.steps.forEach { lines += "  ${describe(it)}    ${risk(it.risk)}" }
+            fileCount = 1
+        } else {
+            migration.namespaces.forEach { ns ->
+                lines += ns.path
+                ns.steps.forEach { lines += "  ${describe(it)}    ${risk(it.risk)}" }
+            }
+            fileCount = migration.namespaces.size
         }
         lines += ""
-        lines +=
-            "${plural(migration.steps.size, "step")} in ${plural(migration.namespaces.size, "file")}"
+        lines += "${plural(migration.steps.size, "step")} in ${plural(fileCount, "file")}"
         lines +=
             "${migration.steps.count { it.risk == Risk.DESTRUCTIVE }} destructive, " +
                 "${migration.steps.count { it.risk == Risk.MAY_FAIL }} may fail"
+        val touchedImplicit =
+            implicitOrdinals.any { qn ->
+                val prefix = qn.toString()
+                migration.steps.any {
+                    it.subject.path == prefix || it.subject.path.startsWith("$prefix.")
+                }
+            }
+        if (touchedImplicit) {
+            lines += ""
+            val n = implicitOrdinals.size
+            lines +=
+                "note: ${plural(n, "declaration")} ${if (n == 1) "has" else "have"} implicit " +
+                    "ordinals; run check --strict"
+        }
         return lines.joinToString("\n") + "\n"
     }
 
@@ -62,13 +89,14 @@ object MigrateRenderer {
      * `diff`'s document for the sql rulebook plus `steps` (`file`, `kind`, `sql`, `risk`, `path`,
      * `line`, and `code`, `message`, `help` for a step that is not clean, null otherwise) and
      * `files` (`path`, `content`); `errors`, shaped as `diff`'s, holds only errors: why the sides
-     * cannot be compared, or a side's SQL errors.
+     * cannot be compared, a side's SQL errors, or a stateful directory / `--check` error.
      */
     internal fun json(
         migrated: Migrated,
         report: Report,
         files: List<Pair<String, String>>,
         errors: List<Diagnostic> = emptyList(),
+        stepFile: String? = null,
     ): String {
         val comparison = migrated.comparison
         val shown =
@@ -85,7 +113,8 @@ object MigrateRenderer {
                     ),
                 "steps" to
                     migrated.migration.namespaces.flatMap { ns ->
-                        ns.steps.map { stepJson("migrate/${ns.path}", it) }
+                        val file = stepFile ?: "migrate/${ns.path}"
+                        ns.steps.map { stepJson(file, it) }
                     },
                 "files" to
                     files.map { (path, content) -> Json.Obj("path" to path, "content" to content) },

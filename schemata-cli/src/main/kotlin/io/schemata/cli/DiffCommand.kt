@@ -142,7 +142,7 @@ private fun cannotLoad(label: String, diagnostics: List<Diagnostic>): Diagnostic
     )
 }
 
-private fun disjoint(old: Schema, new: Schema): Diagnostic? {
+internal fun disjoint(old: Schema, new: Schema): Diagnostic? {
     val oldNames = old.namespaces.map { it.name }.toSet()
     val newNames = new.namespaces.map { it.name }.toSet()
     if (oldNames.any { it in newNames }) return null

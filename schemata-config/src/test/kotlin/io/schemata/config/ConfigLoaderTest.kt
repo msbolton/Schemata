@@ -143,6 +143,7 @@ class ConfigLoaderTest {
                 include = ["common.xsd", "types.xsd"]
 
                 [migrate]
+                dir = "db/migrations"
                 allow_destructive = true
 
                 [report]
@@ -169,9 +170,15 @@ class ConfigLoaderTest {
             ),
             config.import,
         )
-        assertEquals(MigrateSettings(allowDestructive = Setting(true, 13)), config.migrate)
         assertEquals(
-            ReportSettings(format = Setting("json", 16), color = Setting("never", 17)),
+            MigrateSettings(
+                dir = Setting("db/migrations", 13),
+                allowDestructive = Setting(true, 14),
+            ),
+            config.migrate,
+        )
+        assertEquals(
+            ReportSettings(format = Setting("json", 17), color = Setting("never", 18)),
             config.report,
         )
     }

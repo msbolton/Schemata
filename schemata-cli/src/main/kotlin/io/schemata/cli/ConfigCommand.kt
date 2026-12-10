@@ -148,6 +148,7 @@ private class Shown(
         fun resolved(path: String) = displayPath(dir.resolve(path))
         return when {
             table == "compile" && key == "out" && fromFile -> resolved(value as String)
+            table == "migrate" && key == "dir" && fromFile -> resolved(value as String)
             table == "sources" && key == "paths" || table == "import" && key == "include" ->
                 (value as List<*>).map { resolved(it as String) }
             else -> value

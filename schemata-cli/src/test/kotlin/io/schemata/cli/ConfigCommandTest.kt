@@ -57,6 +57,22 @@ class ConfigCommandTest {
     }
 
     @Test
+    fun `config shows migrate dir from the file resolved and the default as is`() {
+        val set = ConfigCommand().test("--config ${toml("[migrate]\ndir = \"db/migrations\"\n")}")
+        assertTrue(
+            set.stdout.lines().any {
+                it.startsWith("migrate.dir = \"${tmp.resolve("db/migrations")}\"  (")
+            },
+            set.stdout,
+        )
+        val unset = ConfigCommand().test("--config ${toml("[compile]\nstrict = true\n")}")
+        assertTrue(
+            unset.stdout.lines().contains("migrate.dir = \"migrations\"  (default)"),
+            unset.stdout,
+        )
+    }
+
+    @Test
     fun `config json shows resolved paths`() {
         val toml = toml("[import]\ninclude = [\"vendor\"]\n")
         val result = ConfigCommand().test("--config $toml --format json")
@@ -75,6 +91,7 @@ class ConfigCommandTest {
                 "compile.strict = false  (default)",
                 "compile.proto_layout = \"schema\"  (default)",
                 "import.include = []  (default)",
+                "migrate.dir = \"migrations\"  (default)",
                 "migrate.allow_destructive = false  (default)",
                 "report.format = \"human\"  (default)",
                 "report.color = \"auto\"  (default)",
@@ -127,6 +144,7 @@ class ConfigCommandTest {
                 "compile.proto_layout = \"schema\"  (default)",
                 "import.from = \"proto\"  ($toml:6)",
                 "import.include = [\"${tmp.resolve("vendor")}\"]  ($toml:7)",
+                "migrate.dir = \"migrations\"  (default)",
                 "migrate.allow_destructive = false  (default)",
                 "report.format = \"human\"  (default)",
                 "report.color = \"never\"  ($toml:10)",
@@ -227,7 +245,8 @@ class ConfigCommandTest {
                     "\"strict\":{\"value\":true,\"line\":2}," +
                     "\"proto_layout\":{\"value\":\"schema\",$n}}," +
                     "\"import\":{\"include\":{\"value\":[],$n}}," +
-                    "\"migrate\":{\"allow_destructive\":{\"value\":false,$n}}," +
+                    "\"migrate\":{\"dir\":{\"value\":\"migrations\",$n}," +
+                    "\"allow_destructive\":{\"value\":false,$n}}," +
                     "\"report\":{\"format\":{\"value\":\"human\",$n},\"color\":{\"value\":\"auto\",$n}}," +
                     "\"proto\":{\"java_package\":{\"value\":\"com.example.{schema}\",\"line\":5}}},",
                 "  \"sources\": [],",

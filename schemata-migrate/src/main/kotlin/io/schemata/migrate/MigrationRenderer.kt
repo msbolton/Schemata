@@ -96,6 +96,25 @@ object MigrationRenderer {
         appendLine("COMMIT;")
     }
 
+    /**
+     * All namespaces' steps combined into one transactional file, in namespace path order:
+     * `BEGIN;`, each namespace block separated by a blank line (destructive steps marked when
+     * [allowDestructive]), blank line, `COMMIT;`, trailing newline.
+     */
+    fun renderAll(migration: Migration, allowDestructive: Boolean): String = buildString {
+        appendLine("BEGIN;")
+        migration.namespaces.forEach { namespace ->
+            appendLine()
+            namespace.steps.forEach { step ->
+                if (step.risk == Risk.DESTRUCTIVE && allowDestructive)
+                    appendLine("-- ${MigrateCodes.DESTRUCTIVE.id}: ${MigrateCodes.message(step)}")
+                appendLine(sql(step))
+            }
+        }
+        appendLine()
+        appendLine("COMMIT;")
+    }
+
     /** `migrate/<path>` → content, for every namespace in [migration]. */
     fun files(migration: Migration, allowDestructive: Boolean): List<Pair<String, String>> =
         migration.namespaces.map { "migrate/${it.path}" to render(it, allowDestructive) }

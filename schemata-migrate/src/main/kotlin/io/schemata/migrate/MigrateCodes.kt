@@ -27,8 +27,33 @@ object MigrateCodes {
             "a migration step can fail on existing rows",
         )
 
+    val INVALID_SNAPSHOT: DiagnosticCode =
+        DiagnosticCode(
+            "SCH2703",
+            Severity.ERROR,
+            Category.SEMANTIC,
+            "the migration snapshot cannot be read or is invalid",
+        )
+
+    val INVALID_SEQUENCE: DiagnosticCode =
+        DiagnosticCode(
+            "SCH2704",
+            Severity.ERROR,
+            Category.SEMANTIC,
+            "the migration directory's files and snapshot do not form a sequence",
+        )
+
+    val PENDING_MIGRATION: DiagnosticCode =
+        DiagnosticCode(
+            "SCH2705",
+            Severity.ERROR,
+            Category.SEMANTIC,
+            "the schema has changes not yet written to the migration directory",
+        )
+
     /** The codes the appendix lists: one entry per id. */
-    val all: List<DiagnosticCode> = listOf(DESTRUCTIVE, MAY_FAIL)
+    val all: List<DiagnosticCode> =
+        listOf(DESTRUCTIVE, MAY_FAIL, INVALID_SNAPSHOT, INVALID_SEQUENCE, PENDING_MIGRATION)
 
     /** The diagnostics [migration] reports, in step order. */
     fun diagnostics(migration: Migration, allowDestructive: Boolean): List<Diagnostic> =

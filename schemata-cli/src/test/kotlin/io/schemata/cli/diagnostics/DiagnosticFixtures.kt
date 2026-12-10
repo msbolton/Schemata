@@ -5,6 +5,7 @@ import io.schemata.cli.PipelineResult
 import io.schemata.cli.SourceInput
 import io.schemata.cli.analyzeSide
 import io.schemata.cli.cannotDiff
+import io.schemata.cli.evaluateStateful
 import io.schemata.cli.migrate
 import io.schemata.cli.report.HumanRenderer
 import io.schemata.cli.report.Palette
@@ -24,6 +25,8 @@ import io.schemata.importer.xsd.XsdImporter
 import io.schemata.lang.Diagnostic
 import io.schemata.lang.format.FormatResult
 import io.schemata.lang.upgrade.Upgrader
+import io.schemata.migrate.DirectoryMode
+import io.schemata.migrate.SnapshotCodec
 import io.schemata.target.ProtoLayout
 import io.schemata.target.Target
 import io.schemata.target.proto.ProtoTarget
@@ -62,6 +65,13 @@ class Fixture(val dir: File) {
     /** True for a `# migrate=old,new` fixture: planned through `schemata migrate`. */
     val isMigrate: Boolean = option("migrate=") != null
 
+    /** True for a `# migrate-dir` fixture: evaluated against its `migrations/` directory. */
+    val isMigrateDir: Boolean = "migrate-dir" in options
+
+    val isCheck: Boolean = "check" in options
+
+    val isBaseline: Boolean = "baseline" in options
+
     val allowDestructive: Boolean = "allow-destructive" in options
 
     /** True for a `# upgrade` fixture: its 1.x sources are run through `schemata upgrade`. */
@@ -78,7 +88,7 @@ class Fixture(val dir: File) {
         if (option("proto-layout=") == "type") ProtoLayout.TYPE else ProtoLayout.SCHEMA
 
     val targets: List<Target<*>> =
-        if (isDiff || isMigrate) emptyList()
+        if (isDiff || isMigrate || isMigrateDir) emptyList()
         else
             (targetNames?.map { Pipeline.targetNamed(it) ?: error("$name: unknown target '$it'") }
                     ?: Pipeline.targets)
@@ -89,7 +99,7 @@ class Fixture(val dir: File) {
                 }
 
     val rulebooks: List<Rulebook> =
-        if (!isDiff || isMigrate) emptyList()
+        if (!isDiff || isMigrate || isMigrateDir) emptyList()
         else
             targetNames?.map { Rulebooks.named(it) ?: error("$name: unknown target '$it'") }
                 ?: Rulebooks.all
@@ -157,6 +167,15 @@ class Fixture(val dir: File) {
     fun render(): String {
         val full =
             when {
+                isMigrateDir -> {
+                    val outcome = statefulOutcome
+                    val report = Report.of(outcome.diagnostics, emptyList(), emptyList(), strict)
+                    var allSources = reportSources
+                    outcome.snapshotText?.let {
+                        allSources = allSources.plus("migrations/${SnapshotCodec.FILE_NAME}", it)
+                    }
+                    HumanRenderer.render(report, allSources, Palette.NONE, out = "", width = 400)
+                }
                 isDiff || isMigrate -> {
                     val report = Report.of(diffDiagnostics(), emptyList(), emptyList(), strict)
                     HumanRenderer.render(
@@ -202,10 +221,31 @@ class Fixture(val dir: File) {
     fun diagnostics(): List<Diagnostic> =
         when {
             isUpgrade -> upgradeDiagnostics()
+            isMigrateDir -> statefulOutcome.diagnostics
             isDiff || isMigrate -> diffDiagnostics()
             foreign.isNotEmpty() -> importDiagnostics()
             else -> checked.diagnostics
         }
+
+    private val statefulOutcome by lazy {
+        val mode =
+            when {
+                isBaseline -> DirectoryMode.BASELINE
+                isCheck -> DirectoryMode.CHECK
+                else -> DirectoryMode.WRITE
+            }
+        evaluateStateful(
+            dir = File(dir, "migrations").toPath(),
+            shownDir = "migrations",
+            newSources = sources,
+            mode = mode,
+            name = null,
+            strict = strict,
+            allowDestructive = allowDestructive,
+            config = loaded?.config,
+            layout = protoLayout,
+        )
+    }
 
     /**
      * What the compile pipeline reports for [sources]. Every query on a fixture (its rendering, its
@@ -302,6 +342,7 @@ class Fixture(val dir: File) {
         private val HEADER =
             Regex(
                 "^#(?: (?:strict|config|upgrade|lone|allow-destructive|diff=old,new|migrate=old,new" +
+                    "|migrate-dir|check|baseline" +
                     "|import=(?:xsd|proto|sql|openapi)|targets=[a-z,]+|proto-layout=type))+$"
             )
 

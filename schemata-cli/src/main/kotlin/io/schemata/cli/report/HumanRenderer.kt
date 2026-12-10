@@ -112,7 +112,8 @@ object HumanRenderer {
             report.written
                 .groupBy { it.target }
                 .forEach { (target, files) ->
-                    lines += "wrote ${plural(files.size, "file")} to $out/$target"
+                    val where = if (out.isEmpty()) target else "$out/$target"
+                    lines += "wrote ${plural(files.size, "file")} to $where"
                 }
             report.skipped.forEach {
                 lines += "${it.target}: not written (${plural(it.errors, "error")})"
