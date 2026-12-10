@@ -99,11 +99,17 @@ object ConfigKeys {
             "migrate" to
                 listOf(
                     ConfigKey(
+                        "dir",
+                        Expect.Text,
+                        "migrations",
+                        "where stateful migrations and the snapshot live; a value set here is relative to this file",
+                    ),
+                    ConfigKey(
                         "allow_destructive",
                         Expect.Flag,
                         false,
                         "let migrate drop tables and columns",
-                    )
+                    ),
                 ),
             "report" to
                 listOf(

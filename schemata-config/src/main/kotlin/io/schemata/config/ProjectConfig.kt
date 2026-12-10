@@ -23,7 +23,10 @@ data class ImportSettings(
 )
 
 /** `[migrate]`: defaults for the options of `migrate`. */
-data class MigrateSettings(val allowDestructive: Setting<Boolean>? = null)
+data class MigrateSettings(
+    val dir: Setting<String>? = null,
+    val allowDestructive: Setting<Boolean>? = null,
+)
 
 /** `[report]`: defaults for how diagnostics are printed. */
 data class ReportSettings(val format: Setting<String>? = null, val color: Setting<String>? = null)
@@ -75,7 +78,12 @@ data class ProjectConfig(
                     "include" -> import.include
                     else -> null
                 }
-            "migrate" -> migrate.allowDestructive.takeIf { key == "allow_destructive" }
+            "migrate" ->
+                when (key) {
+                    "dir" -> migrate.dir
+                    "allow_destructive" -> migrate.allowDestructive
+                    else -> null
+                }
             "report" ->
                 when (key) {
                     "format" -> report.format

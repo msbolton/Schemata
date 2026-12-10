@@ -45,6 +45,7 @@ internal class Validator(
         val sources = run["sources"]?.let { readSources(it, lineOf(listOf("sources"))) }
         val compile = run["compile"]
         val import = run["import"]
+        val migrate = run["migrate"]
         val report = run["report"]
         return ProjectConfig(
             path = path,
@@ -62,7 +63,7 @@ internal class Validator(
                     import.setting("namespace"),
                     import.setting("include"),
                 ),
-            migrate = MigrateSettings(run["migrate"].setting("allow_destructive")),
+            migrate = MigrateSettings(migrate.setting("dir"), migrate.setting("allow_destructive")),
             report = ReportSettings(report.setting("format"), report.setting("color")),
             sources = sources,
             defaults = targetNames.filter { it in defaults }.associateWith { defaults.getValue(it) },

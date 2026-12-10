@@ -1,0 +1,6 @@
+# migrate-dir
+error[SCH2703]: schemata.snapshot is missing a valid '// revision: NNNN' header
+ --> migrations/schemata.snapshot:1:1
+  = help: restore schemata.snapshot from version control, or regenerate the migration directory
+
+1 error, 0 warnings

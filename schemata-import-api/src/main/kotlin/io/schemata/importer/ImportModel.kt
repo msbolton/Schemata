@@ -131,7 +131,12 @@ data class UnitUnion(
  * than with [UnitType]. [ordinal] prints as `#n` before the type; a union gives every member one or
  * none.
  */
-data class UnionMember(val type: UnitType, val doc: String? = null, val ordinal: Int? = null)
+data class UnionMember(
+    val type: UnitType,
+    val doc: String? = null,
+    val ordinal: Int? = null,
+    val embed: Boolean = false,
+)
 
 /**
  * [default] is the literal exactly as it is written in Schemata source, already escaped/quoted.

@@ -189,6 +189,25 @@ class NativeImageTest {
     }
 
     @Test
+    fun `stateful migrate matches the jar`() {
+        ready()
+        val args =
+            listOf(
+                "migrate",
+                "--no-config",
+                "--format",
+                "json",
+                "--dir",
+                "migrations",
+                File(examples, "contacts").path,
+            )
+        assertSame(*args.toTypedArray())
+        val written = run(listOf(binary!!.path), args).files
+        assertTrue("migrations/0001_initial.sql" in written.keys, written.keys.toString())
+        assertTrue("migrations/schemata.snapshot" in written.keys, written.keys.toString())
+    }
+
+    @Test
     fun `the language server serves a session from the native binary`() {
         ready()
         runLspSession(listOf(binary!!.path), examples)

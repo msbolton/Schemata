@@ -1,0 +1,6 @@
+# migrate-dir check
+error[SCH2705]: schema has 1 unmigrated step
+ --> s.schemata:6:6
+  = help: run schemata migrate to write migrations/0002_add_customer_tier.sql
+
+1 error, 0 warnings

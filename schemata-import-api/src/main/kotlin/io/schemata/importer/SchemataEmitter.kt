@@ -159,7 +159,9 @@ object SchemataEmitter {
         d.members.forEachIndexed { i, m ->
             m.doc?.let { docLines(it, inner).forEach(::appendLine) }
             val sep = if (i == d.members.lastIndex) "" else " |"
-            appendLine(inner + ordinalPrefix(m.ordinal) + slotted(m.type, false) + sep)
+            val (type, typeOptions) = slot(m.type, false)
+            val options = (if (m.embed) listOf("embed") else emptyList()) + typeOptions
+            appendLine(inner + ordinalPrefix(m.ordinal) + type + block(options) + sep)
         }
     }
 

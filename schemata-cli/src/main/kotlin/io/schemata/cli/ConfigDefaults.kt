@@ -78,6 +78,15 @@ internal fun outDirectory(flag: Path?, config: ProjectConfig?): Path =
         ?: config?.compile?.out?.value?.let { Path(displayPath(config.directory.resolve(it))) }
         ?: Path("out")
 
+/**
+ * `--dir` as given (relative to the working directory), else `[migrate] dir` (relative to the
+ * file's directory, like every path in the file), else `migrations`.
+ */
+internal fun migrateDirectory(flag: Path?, config: ProjectConfig?): Path =
+    flag
+        ?: config?.migrate?.dir?.value?.let { Path(displayPath(config.directory.resolve(it))) }
+        ?: Path("migrations")
+
 /** [found] less the files [config]'s `[sources].exclude` matches. */
 internal fun withoutExcluded(found: List<SourceInput>, config: ProjectConfig?): List<SourceInput> =
     if (config == null) found
